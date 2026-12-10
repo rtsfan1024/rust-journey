@@ -1,8 +1,34 @@
-[package]
-name = "rustcli"
-version = "0.1.0"
-edition = "2021"
+[package] # 项目元数据块的开始，定义了该 Crate（包）的基本信息
+name = "rustcli" # 项目名称，编译后生成的二进制文件名或库名
+version = "0.1.0" # 当前项目的语义化版本号 (Semantic Versioning)
+edition = "2024" # 使用的 Rust 语言版本特征集（2024 edition，Rust 1.85 起稳定支持）
 
+# 官方文档链接，用于查阅 Cargo.toml 的所有可用配置项
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
-[dependencies]
+[dependencies] # 依赖库管理区块，此处暂未添加任何外部依赖（如 serde, tokio 等）
+
+# rustc 原生 lint 的声明式配置（Cargo 1.74 起支持 [lints] 表）
+# 取代源码顶部 #![warn(...)] 写法，将 lint 配置集中在 Cargo.toml 统一管理
+[lints.rust]
+# 检测与 Rust 2024 edition 不兼容的写法（edition 迁移辅助 lint）
+rust_2024_compatibility = { level = "warn", priority = -1 }
+# 要求自定义类型实现 Debug trait（便于调试打印与测试断言）
+missing_debug_implementations = "warn"
+
+[lints.clippy] # Rust 官方静态分析工具 Clippy 的配置区块，用于控制代码风格和潜在错误检查
+# 开启所有基础 lint 检查，级别设为 "deny"（若违规直接编译失败），优先级设为 -1
+all = { level = "deny", priority = -1 }
+# 开启严苛模式检查，级别设为 "warn"（若不符合建议则发出警告），优先级同样设为 -1
+pedantic = { level = "warn", priority = -1 }
+
+# 下面是具体的覆盖项规则（务实豁免项）：
+# 未显式设置 priority 时默认为 0，高于上方 all/pedantic 的 -1，因此会覆盖全局基线。
+# 允许函数拥有较多参数（领域函数常需多参数，不强制拆分）。
+too_many_arguments = "allow"
+# 允许函数文档注释省略 # Errors 章节（学习项目不强制文档结构）。
+missing_errors_doc = "allow"
+# 允许函数文档注释省略 # Panics 章节。
+missing_panics_doc = "allow"
+# 允许类型名与所在模块名重复触发的警告（如 mod geometry 中的 Geometry 类型）。
+module_name_repetitions = "allow"

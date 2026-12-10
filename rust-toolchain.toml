@@ -1,0 +1,5 @@
+# Rust 工具链配置：rustup 进入本目录（及所有子目录）时自动切换到此处指定的工具链
+# 作用：全仓库统一工具链，保证本地开发与 CI 行为一致（CLAUDE.md 约定：统一工具链通道与组件）
+[toolchain]
+channel = "stable" # 使用最新稳定版
+components = ["rustfmt", "clippy"] # 必装组件：代码格式化与静态分析（构建流程依赖）
