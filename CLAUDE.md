@@ -4,12 +4,12 @@
 
 ## 工具链与构建
 
-- 使用 Rust 2024 edition，最新稳定版本。在 `rust-toolchain.toml` 中固定版本。
-- 每个项目的默认构建流程：`cargo build` → `cargo test` → `cargo +nightly fmt` → `cargo clippy -- -D warnings`。
+- 使用 Rust 2024 edition。在 `rust-toolchain.toml` 中统一工具链通道（stable）与组件（rustfmt、clippy），rustup 进入仓库目录时自动生效，保证本地与 CI 行为一致。
+- 每个项目的默认构建流程：`cargo build` → `cargo test` → `cargo fmt` → `cargo clippy -- -D warnings`。
 - 使用 `cargo clippy -- -D warnings -W clippy::pedantic` 进行更严格的检查，允许特定 lint 时需注明原因。
 - 定期运行 `cargo audit` 检查依赖的安全漏洞。
 - 使用 `cargo-deny` 执行许可证策略和禁用特定 crate。
-- 在 `Cargo.toml` 中启用所有 rustc lint：`#![warn(rust_2024_compatibility, missing_docs, missing_debug_implementations)]`。
+- 在 `Cargo.toml` 中以声明式 `[lints]` 表配置 lint（取代源码顶部 `#![warn(...)]` 写法，配置集中在清单文件）：`[lints.rust]` 启用 `rust_2024_compatibility` 与 `missing_debug_implementations`（warn 级别）；不强制 `missing_docs`——学习项目豁免文档 lint 噪声，文档注释仍按「文档」章节的约定编写。
 
 ## 错误处理
 

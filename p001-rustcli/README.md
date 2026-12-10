@@ -1,83 +1,42 @@
-# Rust 学习
+# p001-rustcli — CLI 工具开发
 
-## 环境设置
+Rust 学习仓库的第 2 个项目：开发一个命令行（CLI）工具，练习 Rust 应用开发。
 
-### 安装 Rust
+## 项目内容
 
-```bash
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-```
+- **练习素材**: [assets/juventus.csv](assets/juventus.csv) — 尤文图斯俱乐部一线队阵容数据（来源 [The-Football-Data](https://github.com/buckthorndev/The-Football-Data)），字段包括姓名、位置、出生日期、国籍、球衣号码
+- **当前状态**: 🚧 骨架阶段 — `src/main.rs` 仅输出 Hello World，尚未引入外部依赖，CLI 功能开发中
+- **工程配置**: Rust 2024 edition；lint 采用 `Cargo.toml` 声明式 `[lints]` 表（clippy `all` = deny、`pedantic` = warn，另豁免少量学习项）；工具链由根目录 `rust-toolchain.toml` 统一为 stable
 
-### 安装 VSCode 插件
+## 学习目标
 
-- crates: Rust 包管理
-- Even Better TOML: TOML 文件支持
-- Better Comments: 优化注释显示
-- Error Lens: 错误提示优化
-- GitLens: Git 增强
-- Github Copilot: 代码提示
-- indent-rainbow: 缩进显示优化
-- Prettier - Code formatter: 代码格式化
-- REST client: REST API 调试
-- rust-analyzer: Rust 语言支持
-- Rust Test lens: Rust 测试支持
-- Rust Test Explorer: Rust 测试概览
-- TODO Highlight: TODO 高亮
-- vscode-icons: 图标优化
-- YAML: YAML 文件支持
+围绕 CLI 应用开发（详见 [CLAUDE.md](CLAUDE.md)）：
 
-### 安装 cargo generate
+1. **命令行参数解析** — 子命令、选项与位置参数的定义和校验
+2. **文件 I/O** — 读取并解析 CSV 数据，实现查询与统计
+3. **错误处理** — 应用代码用 `anyhow` + `.context()` 传播错误，禁止 `unwrap()`
+4. **外部 crate 使用** — 依赖选型（如 `clap`、`serde`）与版本管理
 
-cargo generate 是一个用于生成项目模板的工具。它可以使用已有的 github repo 作为模版生成新的项目。
+## 运行方式
 
 ```bash
-cargo install cargo-generate
+# 骨架阶段：输出 Hello World
+cargo run
+
+# 引入参数解析后：用 -- 向程序传递 CLI 参数
+cargo run -- [参数]
 ```
 
-在我们的课程中，新的项目会使用 `tyr-rust-bootcamp/template` 模版生成基本的代码：
+## 开发命令
 
 ```bash
-cargo generate tyr-rust-bootcamp/template
+cargo build                                # 构建
+cargo test                                 # 测试
+cargo fmt                                  # 格式化（stable，与 CI 一致）
+cargo clippy --all-targets -- -D warnings  # 静态检查（警告视为错误）
 ```
 
-### 安装 pre-commit
+## 相关文档
 
-pre-commit 是一个代码检查工具，可以在提交代码前进行代码检查。
-
-```bash
-pipx install pre-commit
-```
-
-安装成功后运行 `pre-commit install` 即可。
-
-### 安装 Cargo deny
-
-Cargo deny 是一个 Cargo 插件，可以用于检查依赖的安全性。
-
-```bash
-cargo install --locked cargo-deny
-```
-
-### 安装 typos
-
-typos 是一个拼写检查工具。
-
-```bash
-cargo install typos-cli
-```
-
-### 安装 git cliff
-
-git cliff 是一个生成 changelog 的工具。
-
-```bash
-cargo install git-cliff
-```
-
-### 安装 cargo nextest
-
-cargo nextest 是一个 Rust 增强测试工具。
-
-```bash
-cargo install cargo-nextest --locked
-```
+- 项目约定：[CLAUDE.md](CLAUDE.md)（本目录）与根 [CLAUDE.md](../CLAUDE.md)（全局规范）
+- 仓库结构与新建项目流程：[../README.md](../README.md)、[../.rust.md](../.rust.md)
