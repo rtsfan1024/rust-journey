@@ -10,7 +10,8 @@ COMMANDS: dict[str, list[str]] = {
     "fmt": ["cargo", "fmt", "--", "--check"],
     "clippy": ["cargo", "clippy", "--all-targets", "--all-features", "--", "-D", "warnings"],
     "test": ["cargo", "nextest", "run", "--all-features", "--no-tests", "warn"],
-    "deny": ["cargo", "deny", "check", "--config", str(ROOT / "deny.toml")],
+    # cargo-deny 从子项目目录向上自动发现根目录 deny.toml，无需 --config（跨版本稳定）
+    "deny": ["cargo", "deny", "check"],
 }
 
 

@@ -63,6 +63,7 @@ Rust/
 ├── README.md              # 本文件
 ├── rust-toolchain.toml    # Rust 工具链配置（全仓库统一）
 ├── .gitignore
+├── .gitattributes         # 换行符约定（LF）
 ├── cliff.toml             # changelog 配置（共享）
 ├── deny.toml              # 依赖审计配置（共享）
 ├── _typos.toml            # 拼写检查配置（共享）
