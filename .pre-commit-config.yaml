@@ -1,84 +1,81 @@
-# pre-commit 配置文件
-# 在 git commit 前自动运行代码检查，确保提交的代码符合质量标准
-# 安装：pipx install pre-commit && pre-commit install
-# 手动运行所有检查：pre-commit run --all-files
+# pre-commit 配置文件（无根 Cargo.toml 的多独立 Rust 项目仓库）
+# 双阶段门禁分工：
+#   - pre-commit 阶段（秒级）：文件卫生检查 + 全局 typos + cargo fmt --check
+#   - pre-push  阶段（重型）：cargo clippy / cargo nextest / cargo deny
+# cargo 钩子由 scripts/cargo_hook.py 按变更文件反推受影响的 pNNN 子项目增量执行，
+# 既保持"无根清单"的独立隔离架构，又避免项目增多后提交卡顿
+# 安装激活：pre-commit install && pre-commit install --hook-type pre-push
+# 手动运行：pre-commit run --all-files / pre-commit run --hook-stage pre-push --all-files
 
 # 某个 hook 失败时是否继续执行剩余 hook（false = 继续执行）
 fail_fast: false
 
 repos:
-  # ==================== 通用文件检查 ====================
+  # ==================== 通用文件与配置语法检查（pre-commit 阶段） ====================
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.3.0
+    rev: v6.0.0
     hooks:
-      - id: check-byte-order-marker    # 检查文件是否有 BOM 头（UTF-8 不需要 BOM）
-      - id: check-case-conflict        # 检查文件名大小写冲突（跨平台兼容）
-      - id: check-merge-conflict       # 检查是否遗留了合并冲突标记（<<<<<<）
-      - id: check-symlinks             # 检查符号链接是否有效
-      - id: check-yaml                 # 检查 YAML 文件语法是否正确
-      - id: end-of-file-fixer          # 确保文件以换行符结尾
-      - id: mixed-line-ending          # 检查并统一换行符（LF vs CRLF）
-      - id: trailing-whitespace        # 删除行尾多余空格
+      - id: fix-byte-order-marker       # 检查并修复 BOM 头（check-byte-order-marker 已在 v6.0.0 移除）
+      - id: check-case-conflict         # 检查文件名大小写冲突（跨平台兼容）
+      - id: check-illegal-windows-names # 拦截 Windows 非法文件名（CON、NUL 等）
+      - id: check-merge-conflict        # 拦截遗留的合并冲突标记（<<<<<<）
+      - id: check-symlinks              # 检查失效的符号链接
+      - id: check-yaml                  # 校验 YAML 文件语法
+      - id: check-toml                  # 校验 Cargo.toml / deny.toml 等 TOML 语法
+      - id: check-added-large-files     # 防止误提交大文件或编译产物
+      - id: end-of-file-fixer           # 确保文件以换行符结尾
+      - id: mixed-line-ending           # 统一换行符为 LF（与仓库现状一致）
+        args: [--fix=lf]
+      - id: trailing-whitespace         # 删除行尾多余空格
 
-  # ==================== Python 代码格式化 ====================
-  - repo: https://github.com/psf/black
-    rev: 22.10.0
-    hooks:
-      - id: black                      # Python 代码格式化工具
-
-  # ==================== Rust 项目检查 ====================
+  # ==================== 本地钩子（全局拼写检查 + 增量 cargo 门禁） ====================
   - repo: local
     hooks:
-      # 1. 格式检查：代码是否符合 rustfmt 规范
-      - id: cargo-fmt
-        name: cargo fmt
-        description: Format files with rustfmt.
-        entry: bash -c 'cargo fmt -- --check'
-        language: rust
-        files: \.rs$
-        args: []
-
-      # 2. 依赖审计：检查依赖的许可证、安全漏洞、来源等
-      - id: cargo-deny
-        name: cargo deny check
-        description: Check cargo dependencies
-        entry: bash -c 'cargo deny check -d'
-        language: rust
-        files: \.rs$
-        args: []
-
-      # 3. 拼写检查：扫描整个仓库的拼写错误
+      # 全局拼写检查：任何文件类型的提交都运行（自动读取根目录 _typos.toml）
       - id: typos
         name: typos
-        description: check typo
-        entry: bash -c 'typos'
-        language: rust
-        files: \.*$
+        description: scan whole repo for typos
+        entry: typos
+        language: system
         pass_filenames: false
 
-      # 4. 编译检查：代码能否通过编译
-      - id: cargo-check
-        name: cargo check
-        description: Check the package for errors.
-        entry: bash -c 'cargo check --all'
-        language: rust
+      # 格式检查（pre-commit 阶段）：仅 .rs 变更触发，路由到受影响子项目
+      - id: cargo-fmt
+        name: cargo fmt
+        description: format files with rustfmt
+        entry: python scripts/cargo_hook.py fmt
+        language: system
         files: \.rs$
-        pass_filenames: false
+        require_serial: true
 
-      # 5. 静态分析：clippy 检查代码规范和潜在问题
+      # ---------- 以下重型检查放在 pre-push 阶段（日常 commit 不执行） ----------
+      # 静态分析（pre-push）：clippy all=deny、pedantic=warn，警告视为错误
       - id: cargo-clippy
         name: cargo clippy
-        description: Lint rust sources
-        entry: bash -c 'cargo clippy --all-targets --all-features --tests --benches -- -D warnings'
-        language: rust
-        files: \.rs$
-        pass_filenames: false
+        description: run clippy on affected crates
+        entry: python scripts/cargo_hook.py clippy
+        language: system
+        files: (\.rs$|Cargo\.(toml|lock)$)
+        require_serial: true
+        stages: [pre-push]
 
-      # 6. 运行测试：执行项目中的所有测试用例
+      # 运行测试（pre-push）：nextest 增强测试运行器
+      # --no-tests warn 避免零测试项目（如模板骨架）误报失败，与 CI 对齐
       - id: cargo-test
-        name: cargo test
-        description: unit test for the project
-        entry: bash -c 'cargo nextest run --all-features'
-        language: rust
-        files: \.rs$
-        pass_filenames: false
+        name: cargo nextest
+        description: run tests on affected crates
+        entry: python scripts/cargo_hook.py test
+        language: system
+        files: (\.rs$|Cargo\.(toml|lock)$)
+        require_serial: true
+        stages: [pre-push]
+
+      # 依赖审计（pre-push）：仅依赖清单或 deny.toml 变更触发；--config 指向根目录配置
+      - id: cargo-deny
+        name: cargo deny check
+        description: audit dependencies on affected crates
+        entry: python scripts/cargo_hook.py deny
+        language: system
+        files: (^deny\.toml$|Cargo\.(toml|lock)$)
+        require_serial: true
+        stages: [pre-push]
