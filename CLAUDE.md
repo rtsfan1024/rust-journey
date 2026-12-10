@@ -10,6 +10,7 @@
 - 定期运行 `cargo audit` 检查依赖的安全漏洞。
 - 使用 `cargo-deny` 执行许可证策略和禁用特定 crate。
 - 在 `Cargo.toml` 中以声明式 `[lints]` 表配置 lint（取代源码顶部 `#![warn(...)]` 写法，配置集中在清单文件）：`[lints.rust]` 启用 `rust_2024_compatibility` 与 `missing_debug_implementations`（warn 级别）；不强制 `missing_docs`——学习项目豁免文档 lint 噪声，文档注释仍按「文档」章节的约定编写。
+- 本地门禁经 pre-commit 双阶段分工：`pre-commit` 阶段（秒级）执行文件卫生检查、全局 `typos` 与 `cargo fmt --check`；`pre-push` 阶段执行重型检查 `cargo clippy`、`cargo nextest`、`cargo deny`。cargo 钩子由 `scripts/cargo_hook.py` 按变更文件反推受影响的 `pNNN` 子项目增量执行；重型编译与测试门禁最终由 CI 矩阵兜底，新增项目只需在 CI 矩阵中添加目录，无需改动钩子。
 
 ## 错误处理
 

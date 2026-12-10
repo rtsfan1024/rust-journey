@@ -1,13 +1,19 @@
-# cargo-deny 配置文件
-# 用于检查项目依赖的安全性、许可证合规性、来源可信度
-# 运行：cargo deny check
+# cargo-deny 配置文件（v2 Schema，适配 cargo-deny 0.19.x）
+# 用于检查项目依赖的安全漏洞、许可证合规性、来源可信度
+# 运行：cargo deny check（子项目目录下由 scripts/cargo_hook.py 以 --config 指向本文件）
 # 文档：https://embarkstudios.github.io/cargo-deny/
+# Schema 结构参考 `cargo deny init`（0.19.6）生成的现代模板
+# 迁移说明：新 Schema 移除了 vulnerability/unmaintained/yanked/notice、
+#           unlicensed/copyleft/default/allow-osi-fsf-free 等字段，
+#           [advisories] 仅保留 ignore 与数据库配置，许可证策略改由 allow 列表表达
 
-# ==================== 目标平台 ====================
+# ==================== 依赖图 ====================
+# [graph] 配置依赖图的构建方式（新 Schema 中 targets 从顶层移入此表）
+[graph]
 # 指定要检查的目标平台，留空表示检查所有平台
 targets = [
   #{ triple = "x86_64-unknown-linux-musl" },
-  #{ triple = "wasm32-unknown-unknown", features = ["atomics"] },
+  #{ triple = "wasm32-unknown-linux-musl", features = ["atomics"] },
 ]
 
 # ==================== 安全公告检查 ====================
@@ -18,79 +24,41 @@ targets = [
 db-path = "~/.cargo/advisory-db"
 # 安全公告数据库的远程地址
 db-urls = ["https://github.com/rustsec/advisory-db"]
-
-# 发现安全漏洞时的处理方式
-# deny = 编译失败 | warn = 警告但通过 | allow = 静默忽略
-vulnerability = "deny"      # 已知漏洞：直接失败
-unmaintained = "warn"       # 无人维护的 crate：警告
-yanked = "warn"             # 被撤回的版本：警告
-notice = "warn"             # 安全通知：警告
-
-# 忽略特定的安全公告（填写公告 ID）
+# 忽略特定的安全公告（填写公告 ID；条目支持 { id/crate, reason } 形式）
 ignore = [
   #"RUSTSEC-0000-0000",
 ]
-
-# 低于此 CVSS 分数的漏洞将被忽略
-# None=0.0 | Low=0.1-3.9 | Medium=4.0-6.9 | High=7.0-8.9 | Critical=9.0-10.0
-#severity-threshold =
 
 # ==================== 许可证检查 ====================
 # 运行：cargo deny check licenses
 # 检查依赖的软件许可证是否合规
 [licenses]
-# 未检测到许可证的 crate 的处理方式
-unlicensed = "allow"
-
-# 允许的许可证列表（SPDX 标识符）
-# 常见开源许可证：MIT、Apache-2.0、BSD、ISC、MPL-2.0
+# 允许的许可证列表（SPDX 标识符），保留原有宽松策略
+# 注：[dependencies] 为空期间，cargo-deny 0.19 会对每条 allow 条目发出
+# license-not-encountered 警告（未遇到任何依赖许可证），属预期噪声，不影响退出码
 allow = [
   "MIT",
   "Apache-2.0",
-  "Unicode-DFS-2016",
+  "Unicode-DFS-2016", # 旧版 Unicode 许可证标识（兼容老 crate）
+  "Unicode-3.0",      # 现行 Unicode 许可证标识
   "MPL-2.0",
   "BSD-2-Clause",
   "BSD-3-Clause",
   "ISC",
   "CC0-1.0",
 ]
-
-# 明确禁止的许可证
-deny = [
-  #"Nokia",
-]
-
-# Copyleft 许可证的处理方式（如 GPL、AGPL）
-# 这类许可证要求衍生作品也必须开源
-copyleft = "warn"
-
-# OSI 认证或 FSF 自由软件许可证的处理方式
-# both = 同时满足 | either = 满足其一 | neither = 不自动判断
-allow-osi-fsf-free = "neither"
-
-# 不在 allow/deny 列表中、非 copyleft、非 OSI/FSF 的许可证：默认拒绝
-default = "deny"
-
 # 许可证文本匹配的置信度阈值（0.0 ~ 1.0）
 confidence-threshold = 0.8
-
-# 特定 crate 的许可证例外（允许为个别 crate 指定特殊许可证）
+# 特定 crate 的许可证例外（注意：新 Schema 条目字段为 crate 而非 name）
 exceptions = [
-  #{ allow = ["Zlib"], name = "adler32", version = "*" },
+  #{ allow = ["Zlib"], crate = "adler32" },
 ]
-
-# 手动澄清 crate 的许可证信息（当自动检测失败时使用）
-#[[licenses.clarify]]
-#name = "ring"
-#version = "*"
-#expression = "MIT AND ISC AND OpenSSL"
-#license-files = [
-#{ path = "LICENSE", hash = 0xbd0eed23 }
-#]
 
 # 私有仓库 crate 的许可证检查
 [licenses.private]
-ignore = false              # 是否忽略未发布的 workspace crate
+# 保留旧版 unlicensed = "allow" 的宽松策略：学习项目 crate 不声明 license，
+# 配合各子项目 Cargo.toml 的 publish = false 跳过未发布 crate 的许可证检查
+ignore = true
 registries = [
   #"https://sekretz.com/registry
 ]
@@ -101,46 +69,36 @@ registries = [
 [bans]
 # 检测到同一 crate 有多个版本时的处理方式
 multiple-versions = "warn"
-
 # 版本号为通配符 * 时的处理方式
 wildcards = "allow"
-
 # 生成依赖图时的高亮方式
-# lowest-version = 高亮最低版本路径 | simplest-path = 高亮最短路径 | all = 两者都高亮
 highlight = "all"
-
-# 允许的 crate 白名单（谨慎使用）
+# 允许的 crate 白名单（条目为 crate@version 字符串或 { crate, reason } 对象）
 allow = [
-  #{ name = "ansi_term", version = "=0.11.0" },
+  #"ansi_term@0.11.0",
 ]
-
 # 禁止的 crate 黑名单
 deny = [
-  #{ name = "ansi_term", version = "=0.11.0" },
+  #"ansi_term@0.11.0",
 ]
-
-# 重复检测时跳过的 crate（不影响依赖图）
+# 重复检测时跳过的 crate
 skip = [
-  #{ name = "ansi_term", version = "=0.11.0" },
+  #"ansi_term@0.11.0",
 ]
-
-# 重复检测时跳过的依赖树（包含指定 crate 的所有传递依赖）
+# 重复检测时跳过的依赖树
 skip-tree = [
-  #{ name = "ansi_term", version = "=0.11.0", depth = 20 },
+  #"ansi_term@0.11.0", # 将跳过该 crate 及其所有直接/传递依赖
 ]
 
 # ==================== 来源检查 ====================
 # 运行：cargo deny check sources
 # 检查依赖的来源是否可信
 [sources]
-# 来自未知 registry 的 crate 的处理方式
+# 来自未知 registry / git 仓库的 crate 的处理方式
 unknown-registry = "warn"
-# 来自未知 git 仓库的 crate 的处理方式
 unknown-git = "warn"
-
 # 允许的 crate registry 列表
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
-
 # 允许的 git 仓库列表
 allow-git = []
 

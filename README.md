@@ -67,6 +67,8 @@ Rust/
 ├── deny.toml              # 依赖审计配置（共享）
 ├── _typos.toml            # 拼写检查配置（共享）
 ├── .pre-commit-config.yaml# 提交前检查配置（共享）
+├── scripts/               # 本地门禁路由脚本
+│   └── cargo_hook.py      # 按变更文件反推受影响的 pNNN 子项目，增量执行 cargo 检查
 ├── .github/workflows/     # CI 配置
 ├── p000-template/         # 项目模板
 │   ├── CLAUDE.md

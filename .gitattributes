@@ -1,0 +1,5 @@
+# 换行符统一约定：仓库内以 LF 存储，检出时工作区也写 LF
+# 与 pre-commit 的 mixed-line-ending --fix=lf 配合，防止 Windows 上
+# Git 自动转换 CRLF 与钩子强制 LF 互相震荡（本机 core.autocrlf=input，
+# 此文件把约定固化进仓库，使其跟随仓库而非依赖本地配置）
+* text=auto eol=lf

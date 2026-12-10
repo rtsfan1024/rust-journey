@@ -2,6 +2,7 @@
 name = "template" # 项目名称，编译后生成的二进制文件名或库名
 version = "0.1.0" # 当前项目的语义化版本号 (Semantic Versioning)
 edition = "2024" # 使用的 Rust 语言版本特征集（2024 edition，Rust 1.85 起稳定支持）
+publish = false # 学习项目不发布到 crates.io（配合 deny.toml 的 [licenses.private].ignore 豁免未发布 crate 的许可证检查）
 
 # 官方文档链接，用于查阅 Cargo.toml 的所有可用配置项
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
