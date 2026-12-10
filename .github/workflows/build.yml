@@ -84,9 +84,9 @@ jobs:
       - name: Execute rust tests
         run: cargo nextest run --all-features --no-tests warn
 
-      # 5. 依赖审计：本地钩子的 CI 兜底（配置在根目录，显式 --config 指定）
+      # 5. 依赖审计：本地钩子的 CI 兜底（cargo-deny 自动向上发现根目录 deny.toml，无需 --config）
       - name: Deny dependencies
-        run: cargo deny check --config "${{ github.workspace }}/deny.toml"
+        run: cargo deny check
 
       # 6. 生成 changelog 并创建 Release（仅在打 tag 时触发）
       # cliff.toml 在根目录，需回到根目录运行，并用 --include-path 过滤当前项目
