@@ -14,6 +14,12 @@ on:
 permissions:
   contents: write
 
+# 并发控制：同一 ref 的连续推送只保留最新 run
+# （PR 分支自动取消旧 run 节省 runner；main 分支不取消、完整跑完）
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   build:
     # 矩阵策略：为每个子项目独立运行一套完整的 CI 检查
@@ -53,6 +59,10 @@ jobs:
       - name: Install git-cliff
         uses: taiki-e/install-action@git-cliff
 
+      # 安装 cargo-deny：依赖审计工具（composite action，不走 Docker）
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@cargo-deny
+
       # 缓存构建产物，加速后续 CI 运行
       - uses: Swatinem/rust-cache@v2
         with:
@@ -68,13 +78,17 @@ jobs:
 
       # 3. 静态分析：clippy 检查代码规范和潜在问题，警告视为错误
       - name: Lint rust sources
-        run: cargo clippy --all-targets --all-features --tests --benches -- -D warnings
+        run: cargo clippy --all-targets --all-features -- -D warnings
 
       # 4. 运行测试：使用 nextest 执行项目中的所有测试用例
       - name: Execute rust tests
         run: cargo nextest run --all-features --no-tests warn
 
-      # 5. 生成 changelog 并创建 Release（仅在打 tag 时触发）
+      # 5. 依赖审计：本地钩子的 CI 兜底（配置在根目录，显式 --config 指定）
+      - name: Deny dependencies
+        run: cargo deny check --config "${{ github.workspace }}/deny.toml"
+
+      # 6. 生成 changelog 并创建 Release（仅在打 tag 时触发）
       # cliff.toml 在根目录，需回到根目录运行，并用 --include-path 过滤当前项目
       - name: Generate changelog and create release
         if: startsWith(github.ref, 'refs/tags/')
@@ -84,3 +98,17 @@ jobs:
           gh release create "${{ github.ref_name }}" \
             --title "${{ github.ref_name }}" \
             --notes "$changelog"
+
+  # 拼写检查 job：独立轻量 job，全库只扫一次
+  # （不放进 matrix：矩阵按子项目重复扫描全库会浪费 runner）
+  typos:
+    runs-on: ubuntu-latest
+    steps:
+      # 拉取仓库代码（拼写检查只看当前快照，无需完整历史）
+      - uses: actions/checkout@v5
+      # 安装 typos：拼写检查工具（composite action，不走 Docker）
+      - name: Install typos
+        uses: taiki-e/install-action@typos-cli
+      # 扫描全仓库（自动读取根目录 _typos.toml 的排除规则）
+      - name: Check spelling
+        run: typos
