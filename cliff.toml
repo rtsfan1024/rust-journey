@@ -28,14 +28,14 @@ body = """
     | filter(attribute="scope")
     | sort(attribute="scope") %}
         - **({{commit.scope}})**{% if commit.breaking %} [**breaking**]{% endif %} \
-            {{ commit.message|trim }} - ([{{ commit.id | truncate(length=7, end="") }}]($REPO/commit/{{ commit.id }})) - {{ commit.author.name }}
+            {{ commit.message | split(pat="\\n") | first | trim }} - ([{{ commit.id | truncate(length=7, end="") }}]($REPO/commit/{{ commit.id }})) - {{ commit.author.name }}
     {%- endfor -%}
     {% raw %}\n{% endraw %}\
     {%- for commit in commits %}
         {%- if commit.scope -%}
         {% else -%}
             - {% if commit.breaking %} [**breaking**]{% endif %}\
-                {{ commit.message|trim }} - ([{{ commit.id | truncate(length=7, end="") }}]($REPO/commit/{{ commit.id }})) - {{ commit.author.name }}
+                {{ commit.message | split(pat="\\n") | first | trim }} - ([{{ commit.id | truncate(length=7, end="") }}]($REPO/commit/{{ commit.id }})) - {{ commit.author.name }}
         {% endif -%}
     {% endfor -%}
 {% endfor %}\n
@@ -75,23 +75,23 @@ commit_preprocessors = [
 # 提交分类规则：根据提交信息的前缀分组
 commit_parsers = [
     { message = "\\[skip", skip = true },           # 跳过包含 [skip 的提交
-    { message = "\\p{Han}", skip = true },           # 跳过包含中文的提交
-    { message = "^feat", group = "Features" },       # feat 开头 → Features 分组
-    { message = "^fix", group = "Bug Fixes" },       # fix 开头 → Bug Fixes 分组
-    { message = "^doc", group = "Documentation" },   # doc 开头 → Documentation 分组
-    { message = "^perf", group = "Performance" },    # perf 开头 → Performance 分组
-    { message = "^refactor", group = "Refactoring" },# refactor 开头 → Refactoring 分组
-    { message = "^style", group = "Style" },         # style 开头 → Style 分组
-    { message = "^revert", group = "Revert" },       # revert 开头 → Revert 分组
-    { message = "^test", group = "Tests" },          # test 开头 → Tests 分组
+    # 正文含 security → Security 分组；须置于类型规则之前，避免 ^fix/^feat 提前截胡安全修复
+    { body = ".*security", group = "<!-- 01 --> Security" },
+    { message = "^feat", group = "<!-- 02 --> Features" },       # feat 开头 → Features 分组
+    { message = "^fix", group = "<!-- 03 --> Bug Fixes" },       # fix 开头 → Bug Fixes 分组
+    { message = "^docs", group = "<!-- 06 --> Documentation" },  # docs 开头 → Documentation 分组
+    { message = "^perf", group = "<!-- 04 --> Performance" },    # perf 开头 → Performance 分组
+    { message = "^refactor", group = "<!-- 05 --> Refactoring" },# refactor 开头 → Refactoring 分组
+    { message = "^style", group = "<!-- 08 --> Style" },         # style 开头 → Style 分组
+    { message = "^revert", group = "<!-- 09 --> Revert" },       # revert 开头 → Revert 分组
+    { message = "^test", group = "<!-- 07 --> Tests" },          # test 开头 → Tests 分组
     { message = "^chore\\(version\\):", skip = true },# 跳过版本号 chore 提交
-    { message = "^chore", group = "Miscellaneous Chores" }, # chore 开头 → Miscellaneous 分组
-    { message = ".*", group = "Other" },             # 其余提交 → Other 分组
-    { body = ".*security", group = "Security" },     # 正文含 security → Security 分组
+    { message = "^chore", group = "<!-- 10 --> Miscellaneous Chores" }, # chore 开头 → Miscellaneous 分组
+    { message = ".*", group = "<!-- 11 --> Other" },             # 其余提交 → Other 分组
 ]
 
 # 是否保护 breaking changes 不被跳过规则过滤
-protect_breaking_commits = false
+protect_breaking_commits = true
 
 # 是否过滤掉未被 commit_parsers 匹配到的提交
 filter_commits = false
@@ -100,7 +100,7 @@ filter_commits = false
 tag_pattern = "v[0-9].*"
 
 # 跳过的 tag（不会生成对应的 changelog 章节）
-skip_tags = "v0.1.0-beta.1"
+skip_tags = ""
 
 # 忽略的 tag
 ignore_tags = ""

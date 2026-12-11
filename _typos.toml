@@ -1,12 +1,20 @@
-# 拼写检查器的白名单配置
-[default.extend-words]
-# 在这里添加你项目中特有的、被工具误认为拼写错误的“正确单词”
-# 例如：某些专有名词、人名拼音、或者特定的技术缩写
-# 格式示例：myword = "myword"
+# typos 拼写检查配置（文档：https://github.com/crate-ci/typos）
+# 原则：最小放行粒度（先 extend-identifiers，再 extend-words，最后 extend-exclude）
+# 注：typos 默认已遵循 .gitignore（自动跳过 target/）并内置跳过 *.lock 文件
 
-# 文件过滤配置
+[default.extend-identifiers]
+# 优先在此精确放行外部协议字段、第三方 API 名称等不可改标识符（区分大小写）
+# 格式示例：LegacyRecievedId = "LegacyRecievedId"
+
+[default.extend-words]
+# 仅放行确认无误的领域缩写、专有名词或拼音（不区分大小写，慎加普通英文词）
+# 格式示例：ser = "ser"
+
 [files]
-# 指定不需要进行拼写检查的文件或路径
-# CHANGELOG.md：通常包含大量人名、旧版本遗留拼写或非标准格式，建议排除
-# notebooks/*：Jupyter Notebook 文件包含大量 JSON 噪声或实验性文本，排除可提升扫描效率
-extend-exclude = ["CHANGELOG.md", "notebooks/*"]
+# 排除变更日志或后续按需加入的测试快照/夹具路径
+extend-exclude = [
+  "CHANGELOG.md",
+  # "notebooks/",
+  # "**/*.snap",
+  # "tests/fixtures/",
+]
